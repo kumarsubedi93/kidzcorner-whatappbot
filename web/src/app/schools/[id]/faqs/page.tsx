@@ -5,6 +5,7 @@ import { api, Faq } from "@/lib/api";
 import { useSchool } from "@/components/school-context";
 import { Badge, Empty, PageHeader, Toggle } from "@/components/ui";
 import { useToast } from "@/components/toast";
+import { LoadingBlock } from "@/components/ui/spinner";
 
 const BLANK = { question: "", answer: "", keywords: "", topic: "general", enabled: true };
 
@@ -107,6 +108,7 @@ export default function FaqsPage() {
       />
       <input className="input mb-4" placeholder="Search FAQs…" value={q} onChange={(e) => setQ(e.target.value)} />
       {editing === "new" && editor}
+      {faqs === null && <LoadingBlock label="Loading FAQs" />}
       {faqs?.length === 0 && editing !== "new" && <Empty title="No FAQs yet" hint="Add the questions parents ask most: timings, fees, holidays, transport…" />}
       <ul className="space-y-3">
         {shown.map((f) =>

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, clockTime, Conversation, Message, Outcome } from "@/lib/api";
 import { useSchool } from "@/components/school-context";
-import { Bot, Camera, GraduationCap, Mic, SendHorizontal, Square } from "lucide-react";
+import Image from "next/image";
+import { Camera, Mic, SendHorizontal, Square } from "lucide-react";
+import { ChatBubble, TypingIndicator } from "@/components/chat";
 import { Badge } from "@/components/ui";
 import { useToast } from "@/components/toast";
 
@@ -48,6 +50,7 @@ export default function SimulatorPage() {
   const [text, setText] = useState("");
   const [convId, setConvId] = useState<string>("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [pending, setPending] = useState("");
   const [status, setStatus] = useState<string>("");
   const [log, setLog] = useState<LogEntry[]>([]);
   const [sending, setSending] = useState(false);
@@ -105,16 +108,24 @@ export default function SimulatorPage() {
   async function send(body: string, type = "text") {
     if (!school || (!body.trim() && type === "text")) return;
     setSending(true);
+    setPending(type === "text" ? body : "[photo]");
+    setText("");
     try {
       const outcome = await api<Outcome>(`schools/${school.id}/simulator/messages`, {
         body: { parent_phone: phone, parent_name: name, text: body, type },
       });
-      setText("");
       remember(outcome, type === "text" ? body : `[${type}]`);
-      setTimeout(refresh, 50);
+      if (outcome.conversation_id) {
+        // Load the new messages before the pending bubble goes, so nothing flickers.
+        const c = await api<Conversation>(`conversations/${outcome.conversation_id}?as=parent`);
+        setMessages(c.messages ?? []);
+        setStatus(c.status);
+      }
     } catch (e) {
+      setText(type === "text" ? body : "");
       toast((e as Error).message, "error");
     } finally {
+      setPending("");
       setSending(false);
     }
   }
@@ -176,6 +187,8 @@ export default function SimulatorPage() {
     reload();
   }
 
+  const lastParentId = [...messages].reverse().find((m) => m.direction === "inbound")?.id;
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -201,54 +214,63 @@ export default function SimulatorPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_1fr]">
-        {/* Phone */}
-        <div className="plastic mx-auto w-full max-w-[440px] p-3 [--t:var(--p-thu)]">
-        <div className="overflow-hidden rounded-[22px] bg-white shadow-lift">
-          <div className="flex items-center gap-3 bg-wa-head px-4 py-3 text-white">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-sm font-semibold">
-              {school?.name.slice(0, 1) ?? "S"}
-            </div>
+        {/* Chat */}
+        <div className="mx-auto flex w-full max-w-[460px] flex-col overflow-hidden rounded-[24px] border border-border bg-white shadow-lift">
+          <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand">
+              <Image src="/brand/kidzcorner-logo-white.png" alt="" width={24} height={21} className="h-5 w-auto" />
+            </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{school?.name ?? "School"}</div>
-              <div className="text-xs text-white/75">
-                {status === "taken_over" ? "Staff is replying personally" : "Business account"}
+              <div className="truncate font-display text-sm font-semibold">{school?.name ?? "School"}</div>
+              <div className="text-xs text-muted-foreground">
+                {status === "taken_over" ? "Staff is replying personally" : "AI assistant, answers from approved FAQs"}
               </div>
             </div>
           </div>
-          <div ref={scroller} className="chat-bg h-[520px] space-y-1.5 overflow-y-auto px-3 py-4">
-            {messages.length === 0 && (
-              <div className="mx-auto mt-8 max-w-[85%] rounded-lg bg-wa-note px-3 py-2 text-center text-xs text-slate-700 shadow-sm">
-                Send a message to start. Try the samples on the right.
+          <div ref={scroller} className="h-[520px] space-y-3 overflow-y-auto bg-white px-4 py-6">
+            {messages.length === 0 && !sending && (
+              <div className="mx-auto mt-16 max-w-[80%] text-center">
+                <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-paper-3">
+                  <SendHorizontal className="size-5 text-emerald-700" aria-hidden />
+                </span>
+                <p className="text-sm font-medium text-ink">Start the conversation</p>
+                <p className="mt-1 text-sm text-muted-foreground">Type a message, or pick a quick test message.</p>
               </div>
             )}
-            {messages.map((m) => (
-              <Bubble key={m.id} m={m} />
+            {messages.map((m, i) => (
+              <Bubble key={m.id} m={m} next={messages[i + 1]} parentName={name} lastParent={m.id === lastParentId} />
             ))}
-            {sending && <div className="w-16 rounded-lg bg-white px-3 py-2 text-center text-slate-400 shadow-sm">…</div>}
+            {pending && (
+              <ChatBubble side="out" who="parent" name={name} status={<span>Sending…</span>}>
+                {pending}
+              </ChatBubble>
+            )}
+            {sending && <TypingIndicator name="Assistant" />}
           </div>
           <form
-            className="flex items-center gap-2 bg-wa-bar p-2"
+            className="flex items-center gap-2 border-t border-border bg-white p-3"
             onSubmit={(e) => {
               e.preventDefault();
               send(text);
             }}
           >
             <input
-              className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2.5 text-sm outline-none ring-1 ring-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-              placeholder="Type a message"
+              className="h-11 min-w-0 flex-1 rounded-full border-0 bg-bubble-in px-5 text-sm outline-none ring-1 ring-input placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              placeholder="Message as a parent"
+              aria-label="Message"
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={sending}
             />
             {text.trim() ? (
-              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-wa-send text-white transition-transform duration-150 hover:bg-emerald-700 active:scale-95 disabled:opacity-50" disabled={sending} aria-label="Send">
+              <button className="flex size-11 shrink-0 items-center justify-center rounded-full bg-bubble-out text-white transition-transform duration-150 hover:bg-emerald-700 active:scale-95 disabled:opacity-50" disabled={sending} aria-label="Send">
                 <SendHorizontal className="size-[18px]" aria-hidden />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={toggleRecord}
-                className={`flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform duration-150 active:scale-95 ${recording ? "animate-pulse bg-red-500" : "bg-wa-send hover:bg-emerald-700"}`}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-150 active:scale-95 ${recording ? "animate-pulse bg-red-500" : "bg-bubble-out hover:bg-emerald-700"}`}
                 aria-label="Record voice note"
                 title={recording ? "Stop and send" : "Record a voice note"}
               >
@@ -257,7 +279,6 @@ export default function SimulatorPage() {
             )}
           </form>
         </div>
-        </div>
 
         {/* Right column */}
         <div className="space-y-5">
@@ -265,7 +286,7 @@ export default function SimulatorPage() {
             <h2 className="mb-3 text-base">Quick test messages</h2>
             <div className="flex flex-wrap gap-2">
               {SAMPLES.map((s) => (
-                <button key={s} onClick={() => send(s)} disabled={sending} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs transition-colors duration-150 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-50">
+                <button key={s} title={s} onClick={() => send(s)} disabled={sending} className="max-w-full truncate whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs transition-colors duration-150 hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-50">
                   {s}
                 </button>
               ))}
@@ -322,31 +343,30 @@ export default function SimulatorPage() {
   );
 }
 
-function Bubble({ m }: { m: Message }) {
+function Bubble({ m, next, parentName, lastParent }: { m: Message; next?: Message; parentName: string; lastParent: boolean }) {
   const mine = m.direction === "inbound";
-  const who = m.sender === "staff" ? m.staff_name ?? "Staff" : m.sender === "assistant" || m.sender === "system" ? "Assistant" : "";
-  const WhoIcon = m.sender === "staff" ? GraduationCap : Bot;
+  const who = m.sender === "staff" ? "staff" : mine ? "parent" : "assistant";
+  const sameNext = next && next.direction === m.direction && next.sender === m.sender;
+  const failed = m.delivery_status === "failed";
   return (
-    <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[13.5px] leading-snug shadow-sm ${mine ? "bg-wa-out" : "bg-white"}`}>
-        {!mine && (
-          <div className={`mb-0.5 flex items-center gap-1 text-xs font-semibold ${m.sender === "staff" ? "text-violet-600" : "text-emerald-700"}`}>
-            <WhoIcon className="size-3.5" aria-hidden />
-            {who}
-          </div>
-        )}
-        {m.message_type === "voice" && (
-          <div className="mb-0.5 flex items-center gap-1 text-xs text-slate-500">
-            <Mic className="size-3" aria-hidden />
-            {m.info?.transcribed ? "Voice note, transcript:" : "Voice note"}
-          </div>
-        )}
-        <div className="whitespace-pre-wrap break-words">{m.body}</div>
-        <div className="mt-0.5 text-right font-mono text-[11px] text-slate-400">
-          {clockTime(m.created_at)}
-          {m.delivery_status === "failed" && <span className="ml-1 text-red-500">failed</span>}
-        </div>
-      </div>
-    </div>
+    <ChatBubble
+      side={mine ? "out" : "in"}
+      who={who}
+      name={who === "staff" ? m.staff_name : parentName}
+      showAvatar={!sameNext}
+      label={who === "staff" ? m.staff_name ?? "Staff" : undefined}
+      time={sameNext ? undefined : clockTime(m.created_at)}
+      status={
+        failed ? <span className="text-red-600">Not delivered</span> : mine && lastParent ? <span>Delivered</span> : undefined
+      }
+    >
+      {m.message_type === "voice" && (
+        <span className={`mb-0.5 flex items-center gap-1 text-xs ${mine ? "text-white/85" : "text-muted-foreground"}`}>
+          <Mic className="size-3" aria-hidden />
+          {m.info?.transcribed ? "Voice note, transcript:" : "Voice note"}
+        </span>
+      )}
+      {m.body}
+    </ChatBubble>
   );
 }

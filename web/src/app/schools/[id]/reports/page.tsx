@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, REASON_LABELS } from "@/lib/api";
 import { useSchool } from "@/components/school-context";
+import { LoadingBlock } from "@/components/ui/spinner";
 import { TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 
@@ -53,7 +54,7 @@ export default function ReportsPage() {
         }
       />
       {!r ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <LoadingBlock label="Loading reports" />
       ) : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

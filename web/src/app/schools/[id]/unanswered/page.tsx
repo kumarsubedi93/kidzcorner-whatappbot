@@ -6,6 +6,7 @@ import { api, Handoff, REASON_LABELS, timeAgo } from "@/lib/api";
 import { useSchool } from "@/components/school-context";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { useToast } from "@/components/toast";
+import { LoadingBlock } from "@/components/ui/spinner";
 
 const TABS = [
   { key: "unanswered", status: "open,replied", label: "Unanswered" },
@@ -75,6 +76,7 @@ export default function UnansweredPage() {
         </div>
       )}
 
+      {items === null && <LoadingBlock label="Loading questions" />}
       {items?.length === 0 && <Empty title="Nothing here" hint="Questions the assistant can't answer will show up here." />}
       <ul className="space-y-3">
         {items?.map((h) => (

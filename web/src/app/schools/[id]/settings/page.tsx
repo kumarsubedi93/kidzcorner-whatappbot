@@ -7,6 +7,7 @@ import { useSchool } from "@/components/school-context";
 import { Smile, Briefcase, X } from "lucide-react";
 import { Badge, PageHeader, Section, Toggle } from "@/components/ui";
 import { useToast } from "@/components/toast";
+import { LoadingBlock } from "@/components/ui/spinner";
 
 const DAYS: [string, string][] = [
   ["mon", "Monday"],
@@ -41,7 +42,7 @@ export default function SettingsPage() {
     loadHolidays();
   }, [loadHolidays]);
 
-  if (!s) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!s) return <LoadingBlock label="Loading settings" />;
 
   async function save(partial?: Partial<School> & { whatsapp?: Record<string, unknown> }) {
     if (!s) return;

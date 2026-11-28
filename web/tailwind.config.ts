@@ -35,6 +35,8 @@ export default {
         card: { DEFAULT: t("card"), foreground: t("card-foreground") },
         ink: { DEFAULT: t("color-ink"), 2: t("color-ink-2") },
         paper: { DEFAULT: t("color-paper"), 2: t("color-paper-2"), 3: t("color-paper-3") },
+        brand: { DEFAULT: t("color-brand"), glass: t("color-brand-glass"), wave: t("color-brand-wave") },
+        bubble: { in: t("bubble-in"), out: t("bubble-out") },
         tint: { mon: t("p-mon"), tue: t("p-tue"), wed: t("p-wed"), thu: t("p-thu"), fri: t("p-fri"), sat: t("p-sat"), sun: t("p-sun") },
         wa: { head: t("wa-head"), send: t("wa-send"), out: t("wa-out"), bar: t("wa-bar"), note: t("wa-note"), wall: t("wa-wall") },
         // The screens' existing palette names, re-pointed at Dose's ramps.

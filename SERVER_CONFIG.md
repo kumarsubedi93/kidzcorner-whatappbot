@@ -139,7 +139,9 @@ The four app processes run under systemd as the unprivileged user `kidzbot`, bou
 | --- | --- |
 | Deploy user | `kidzbot`, member of `sudo` and `www-data`; sudo asks for its password |
 | SSH | Key login only (`PasswordAuthentication no`); key: `~/.ssh/id_rsa` |
-| Root SSH | **Pending:** disabled (`PermitRootLogin no`) as soon as `kidzbot`'s sudo password is set and tested |
+| Root SSH | Disabled (`PermitRootLogin no`); root cannot log in over SSH at all |
+| Allowed SSH users | `kidzbot` only (`AllowUsers kidzbot`), 3 attempts per connection, 30 s login grace |
+| SSH config | `/etc/ssh/sshd_config.d/01-kidzcorner-hardening.conf` (loaded first, so it wins) |
 | Firewall (ufw) | Allows only OpenSSH (22), HTTP (80), HTTPS (443) |
 | fail2ban | On, default `sshd` jail (bans IPs after repeated failed logins) |
 | Redis | Bound to localhost, not reachable from outside |

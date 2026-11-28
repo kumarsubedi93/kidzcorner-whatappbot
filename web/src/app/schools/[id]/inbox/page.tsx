@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, clockTime, Conversation, Message, REASON_LABELS, timeAgo } from "@/lib/api";
 import { useSchool } from "@/components/school-context";
 import { Mic } from "lucide-react";
+import { ChatBubble } from "@/components/chat";
 import { Badge, Empty } from "@/components/ui";
 import { useToast } from "@/components/toast";
+import { LoadingBlock } from "@/components/ui/spinner";
 
 const FILTERS = [
   { key: "", label: "All" },
@@ -105,6 +107,7 @@ export default function InboxPage() {
       ) : (
         <div className="card grid min-h-[600px] overflow-hidden md:grid-cols-[320px_1fr]">
           <ul className="max-h-[680px] divide-y divide-slate-100 overflow-y-auto border-b border-slate-200 md:border-b-0 md:border-r">
+            {list === null && <li><LoadingBlock label="Loading chats" /></li>}
             {list?.length === 0 && <li className="p-6 text-center text-sm text-slate-500">No conversations yet. Use the parent simulator.</li>}
             {list?.map((c) => (
               <li key={c.id}>
@@ -169,9 +172,9 @@ export default function InboxPage() {
                 </div>
               )}
 
-              <div ref={scroller} className="chat-bg max-h-[480px] min-h-[300px] flex-1 space-y-1.5 overflow-y-auto px-5 py-4">
-                {detail.messages?.map((m) => (
-                  <StaffBubble key={m.id} m={m} />
+              <div ref={scroller} className="max-h-[480px] min-h-[300px] flex-1 space-y-3 overflow-y-auto bg-white px-5 py-5">
+                {detail.messages?.map((m, i, arr) => (
+                  <StaffBubble key={m.id} m={m} next={arr[i + 1]} parentName={detail.parent_name} />
                 ))}
               </div>
 
@@ -195,24 +198,34 @@ export default function InboxPage() {
   );
 }
 
-function StaffBubble({ m }: { m: Message }) {
+function StaffBubble({ m, next, parentName }: { m: Message; next?: Message; parentName: string | null }) {
   const fromParent = m.direction === "inbound";
   const info = m.info as Record<string, unknown>;
-  const label = fromParent ? "Parent" : m.sender === "staff" ? `${m.staff_name ?? "Staff"}` : "Assistant";
+  const who = fromParent ? "parent" : m.sender === "staff" ? "staff" : "assistant";
+  const label = fromParent ? parentName || "Parent" : m.sender === "staff" ? `${m.staff_name ?? "Staff"}` : "Assistant";
+  const sameNext = next && next.direction === m.direction && next.sender === m.sender;
   return (
-    <div className={`flex ${fromParent ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[75%] rounded-lg px-3 py-1.5 text-sm shadow-sm ${fromParent ? "bg-white" : m.sender === "staff" ? "bg-violet-100" : "bg-wa-out"}`}>
-        <div className="mb-0.5 flex items-center gap-2 text-xs font-semibold text-slate-500">
-          {label}
-          {m.message_type === "voice" && <span className="inline-flex items-center gap-1"><Mic className="size-3" aria-hidden />voice</span>}
-          {fromParent && info.decision ? <span className="font-normal text-slate-400">decision: {String(info.decision)}</span> : null}
-        </div>
-        <div className="whitespace-pre-wrap break-words">{m.body}</div>
-        <div className="mt-0.5 text-right font-mono text-[11px] text-slate-400">
-          {clockTime(m.created_at)}
-          {m.delivery_status === "failed" && <span className="ml-1 text-red-500">failed {info.error ? `(${String(info.error).slice(0, 80)})` : ""}</span>}
-        </div>
-      </div>
-    </div>
+    <ChatBubble
+      side={fromParent ? "in" : "out"}
+      who={who}
+      name={who === "staff" ? m.staff_name : parentName}
+      showAvatar={!sameNext}
+      label={label}
+      time={sameNext ? undefined : clockTime(m.created_at)}
+      status={
+        <>
+          {fromParent && info.decision ? <span>decision: {String(info.decision)}</span> : null}
+          {m.delivery_status === "failed" && <span className="text-red-600">failed {info.error ? `(${String(info.error).slice(0, 80)})` : ""}</span>}
+        </>
+      }
+    >
+      {m.message_type === "voice" && (
+        <span className={`mb-0.5 flex items-center gap-1 text-xs ${fromParent ? "text-muted-foreground" : "text-white/85"}`}>
+          <Mic className="size-3" aria-hidden />
+          voice
+        </span>
+      )}
+      {m.body}
+    </ChatBubble>
   );
 }

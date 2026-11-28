@@ -7,6 +7,7 @@ import { ArrowLeft, Settings } from "lucide-react";
 import { Badge, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/toast";
+import { LoadingBlock } from "@/components/ui/spinner";
 
 interface Platform {
   openai_api_key_set: boolean;
@@ -70,7 +71,7 @@ export default function PlatformPage() {
         </div>
       </div>
       {!p ? (
-        <p className="text-sm text-muted-foreground" aria-busy="true">Loading…</p>
+        <LoadingBlock label="Loading settings" />
       ) : (
         <div className="space-y-6">
           <Section title="OpenAI" description="Without a key the assistant runs in mock mode: keyword FAQ matching, no voice transcription.">
