@@ -9,6 +9,22 @@ parent's answer by the button title.
 
 ---
 
+## Dev and production modes
+
+Set with `WHATSAPP_MODE` in `backend/.env`.
+
+| Mode | Greeting and enrolment invite | Use it when |
+|---|---|---|
+| `dev` (current on the server) | **Simple text**, no templates or buttons. The parent replies YES, NOT NOW or STOP. | Testing, before the templates and display name are approved |
+| `production` | The **approved templates below**, with reply buttons inside the 24-hour window | After Meta approves the display name and both templates |
+
+The templates in this file are the **production** templates. Switching to production only means changing
+`WHATSAPP_MODE=production` and reloading the backend; nothing else changes.
+
+In both modes, the number's **display name must be approved** by Meta before WhatsApp delivers anything (error 131037).
+
+---
+
 ## How the flow works
 
 | # | Message | Type | Needs Meta approval |

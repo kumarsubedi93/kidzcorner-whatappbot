@@ -77,6 +77,9 @@ class Config:
     META_APP_SECRET = os.getenv("META_APP_SECRET", "")
     META_VERIFY_TOKEN = os.getenv("META_VERIFY_TOKEN", "")
     META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v21.0")
+    # "production": first contact uses approved templates, invites use reply buttons (WHATSAPP_TEMPLATES.md).
+    # "dev": greeting and enrolment invite go as simple text, so testing works before templates are approved.
+    WHATSAPP_MODE = os.getenv("WHATSAPP_MODE", "production").strip().lower()
     # First contact with a parent must be an approved template (WhatsApp 24-hour rule).
     # Meta test numbers come with "hello_world"; replace it with the school's approved greeting template.
     WHATSAPP_GREETING_TEMPLATE = os.getenv("WHATSAPP_GREETING_TEMPLATE", "hello_world")

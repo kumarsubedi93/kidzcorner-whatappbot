@@ -177,6 +177,7 @@ def meta():
         "languages": LANGUAGE_NAMES,
         "engine": "openai" if settings["openai_api_key"] else "keyword",
         "kidzcorner_mode": current_app.config["KIDZCORNER_MODE"],
+        "whatsapp_mode": current_app.config["WHATSAPP_MODE"],
     })
 
 
@@ -476,7 +477,7 @@ def send_parent_greeting(parent_id):
         within_window = datetime.now(timezone.utc) - last <= WHATSAPP_SESSION_WINDOW
 
     gateway = gateway_for("whatsapp", school)
-    if within_window:
+    if within_window or current_app.config["WHATSAPP_MODE"] == "dev":
         mode, body = "text", school.greeting
         result = gateway.send_text(school, p.phone, body)
     else:
@@ -528,7 +529,10 @@ def send_enrolment_invite(parent_id):
 
     text = enrolment.invite_text(school.name, p.name)
     gateway = gateway_for(channel, school)
-    if within_window:
+    if channel == "whatsapp" and current_app.config["WHATSAPP_MODE"] == "dev":
+        mode, text = "text", enrolment.invite_text_plain(school.name, p.name)
+        result = gateway.send_text(school, p.phone, text)
+    elif within_window:
         mode = "buttons"
         result = gateway.send_buttons(school, p.phone, text, enrolment.BUTTONS)
         if not result.ok and "131037" in (result.error or ""):

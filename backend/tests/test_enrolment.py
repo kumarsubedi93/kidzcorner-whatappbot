@@ -76,3 +76,26 @@ def test_buttons_fall_back_to_text_when_display_name_pending(client, sunrise, mo
     pid = Parent.query.filter_by(school_id=sunrise.id, phone="9779811111111").first().id
     r = client.post(f"/api/admin/parents/{pid}/enrolment-invite", json={"channel": "whatsapp"}, headers=admin_headers()).get_json()
     assert r["ok"] and r["mode"] == "text" and "Reply *YES*" in sent[-1]
+
+
+def test_dev_mode_sends_simple_text(app, client, sunrise, monkeypatch):
+    from app.extensions import db
+    from app.kidzcorner.client import school_cache
+    from app.security import encrypt
+    from app.whatsapp.gateway import MetaCloudGateway, SendResult
+
+    app.config["WHATSAPP_MODE"] = "dev"
+    sunrise.phone_number_id, sunrise.access_token_enc = "123456789", encrypt("token")
+    db.session.commit()
+    school_cache.invalidate()
+    texts = []
+    no = lambda *a, **k: (_ for _ in ()).throw(AssertionError("dev mode must not use templates or buttons"))
+    monkeypatch.setattr(MetaCloudGateway, "send_template", no)
+    monkeypatch.setattr(MetaCloudGateway, "send_buttons", no)
+    monkeypatch.setattr(MetaCloudGateway, "send_text", lambda self, s, to, text: texts.append(text) or SendResult(ok=True, wa_message_id="w"))
+    pid = Parent.query.filter_by(school_id=sunrise.id, phone="9779811111111").first().id
+
+    g = client.post(f"/api/admin/parents/{pid}/greeting", headers=admin_headers()).get_json()
+    i = client.post(f"/api/admin/parents/{pid}/enrolment-invite", json={}, headers=admin_headers()).get_json()
+    assert g["mode"] == "text" and i["mode"] == "text"
+    assert texts[0] == sunrise.greeting and "Reply *YES*" in texts[1]
