@@ -1,0 +1,31 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "dose",
+  "axes": "light/grotesk-sans/chromatic-green",
+  "hero": "Stage",
+  "nav": "wordmark + gear settings",
+  "footer": "single line",
+  "imagery": "product built",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "dose-chat-tray",
+  "sections": [
+   "hero",
+   "how a message is handled",
+   "demo schools",
+   "footer"
+  ],
+  "signature": "parent chat answered from FAQ, handed to staff",
+  "waived": [
+   "44b",
+   "49a",
+   "26b"
+  ],
+  "prompt": "WhatsApp FAQ assistant console for school staff",
+  "date": "2026-11-27"
+ }
+]

@@ -1,0 +1,160 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 1/3, seed whatsapp-faq-assistant-console-276b·c8ce73da·2026-11-27·r0) · redesign: full
+ * nav: wordmark + gear settings (/), sidebar shell (/schools/*) · signature: the parent chat, answered from approved FAQs and handed to staff · states: loading, empty, error, disabled, busy · dose: white
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V4 · weakest: S, inner screens keep their layouts and take the system through shared classes and re-pointed palette names */
+/* Hallmark · waive 44b on /schools/* · app screens, no hero */
+/* Hallmark · waive 49a on /simulator sample chips · they are whole parent messages sent verbatim; wrapping beats truncating them */
+/* Hallmark · waive 26b · :active and :disabled live in the @apply rules below and in components/ui, which the source scan does not expand */
+/* Hallmark · answered 74 · slate, emerald, red, amber, sky and violet are re-pointed at Dose ramps in tailwind.config.ts, not Tailwind's defaults */
+@import "./tokens.css";
+@import "./base.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Surfaces and helpers */
+  --surface: oklch(99.5% 0.004 90);
+  --glint-soft: oklch(100% 0 0 / 0.28);
+  --inset-shade: oklch(30% 0.03 165 / 0.06);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* WhatsApp chat chrome, pulled into Dose's green */
+  --wa-head: oklch(36% 0.07 172);
+  --wa-send: oklch(50% 0.13 160);
+  --wa-out: oklch(93% 0.06 150);
+  --wa-bar: oklch(95.5% 0.008 120);
+  --wa-note: oklch(96% 0.05 95);
+  --wa-wall: oklch(94.5% 0.018 85);
+
+  /* Ramps behind the screens' existing palette names */
+  --slate-50: oklch(96.6% 0.012 150); --slate-100: oklch(94% 0.016 150); --slate-200: oklch(89.5% 0.02 145); --slate-300: oklch(82% 0.022 150); --slate-400: oklch(53% 0.024 162);
+  --slate-500: oklch(49% 0.024 165); --slate-600: oklch(40% 0.022 168); --slate-700: oklch(31% 0.02 170); --slate-800: oklch(25% 0.022 170); --slate-900: oklch(21% 0.025 170);
+  --emerald-50: oklch(96% 0.03 160); --emerald-100: oklch(92% 0.05 160); --emerald-200: oklch(88% 0.08 160); --emerald-300: oklch(80% 0.1 160); --emerald-400: oklch(68% 0.12 160);
+  --emerald-500: oklch(58% 0.13 160); --emerald-600: oklch(50% 0.13 160); --emerald-700: oklch(42% 0.11 162); --emerald-800: oklch(36% 0.09 162); --emerald-900: oklch(29% 0.07 165);
+  --red-50: oklch(96.5% 0.02 27); --red-100: oklch(93% 0.04 27); --red-200: oklch(87% 0.07 27); --red-300: oklch(78% 0.11 27); --red-400: oklch(66% 0.16 27);
+  --red-500: oklch(58% 0.19 27); --red-600: oklch(52% 0.19 27); --red-700: oklch(45% 0.16 27); --red-800: oklch(38% 0.13 27); --red-900: oklch(31% 0.1 27);
+  --amber-50: oklch(97% 0.025 85); --amber-100: oklch(94% 0.05 85); --amber-200: oklch(89% 0.08 80); --amber-300: oklch(82% 0.11 75); --amber-400: oklch(75% 0.13 70);
+  --amber-500: oklch(68% 0.14 65); --amber-600: oklch(58% 0.13 60); --amber-700: oklch(48% 0.11 55); --amber-800: oklch(41% 0.09 55); --amber-900: oklch(34% 0.07 55);
+  --sky-50: oklch(96.5% 0.018 220); --sky-100: oklch(93% 0.035 220); --sky-200: oklch(87% 0.05 220); --sky-300: oklch(80% 0.07 222); --sky-400: oklch(68% 0.09 225);
+  --sky-500: oklch(58% 0.1 228); --sky-600: oklch(50% 0.1 230); --sky-700: oklch(44% 0.09 232); --sky-800: oklch(38% 0.08 232); --sky-900: oklch(31% 0.06 235);
+  --violet-50: oklch(96.5% 0.018 290); --violet-100: oklch(93% 0.035 290); --violet-200: oklch(87% 0.05 290); --violet-300: oklch(79% 0.07 290); --violet-400: oklch(67% 0.1 290);
+  --violet-500: oklch(57% 0.12 290); --violet-600: oklch(49% 0.13 290); --violet-700: oklch(43% 0.12 290); --violet-800: oklch(37% 0.1 290); --violet-900: oklch(30% 0.08 290);
+
+  /* shadcn/ui, pointed at Dose */
+  --background: var(--color-paper); --foreground: var(--color-ink);
+  --card: var(--surface); --card-foreground: var(--color-ink);
+  --popover: var(--surface); --popover-foreground: var(--color-ink);
+  --primary: var(--color-accent); --primary-foreground: var(--color-accent-ink);
+  --secondary: var(--color-paper-3); --secondary-foreground: var(--color-ink-2);
+  --muted: var(--color-paper-2); --muted-foreground: var(--color-muted);
+  --accent: var(--color-paper-2); --accent-foreground: var(--color-ink);
+  --destructive: var(--color-error); --destructive-foreground: var(--surface);
+  --border: var(--color-rule); --input: oklch(62% 0.022 160); --ring: var(--color-focus);
+  --radius: var(--radius-card);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    background-image: var(--grain);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--tracking-display);
+  }
+  h1 { font-size: var(--text-2xl); line-height: 1.05; max-width: none; }
+  h2 { font-size: var(--text-lg); line-height: 1.15; max-width: none; }
+  h3 { max-width: none; }
+  code { font-family: var(--font-outlier); font-size: 0.92em; }
+  a, button, input, select, textarea, [role="switch"] { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
+}
+
+/* Shared classes the screens already use, restyled as the shadcn primitives in components/ui. */
+@layer components {
+  .input {
+    @apply h-10 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-ink shadow-[inset_0_1px_2px_var(--inset-shade)] outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring/40 disabled:cursor-not-allowed disabled:bg-paper-2 disabled:opacity-70;
+  }
+  textarea.input { @apply h-auto min-h-20 leading-relaxed; }
+  select.input { @apply pr-8; }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink-2;
+  }
+  .btn {
+    @apply inline-flex h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-[transform,background-color,box-shadow] duration-150 ease-out active:translate-y-[2px] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-primary-foreground shadow-[inset_0_1px_0_var(--glint-soft),0_0_0_1px_var(--color-accent-deep),0_2px_0_var(--color-accent-deep)] hover:bg-primary-deep active:shadow-[0_0_0_1px_var(--color-accent-deep)];
+  }
+  .btn-secondary {
+    @apply btn bg-white text-ink shadow-[inset_0_1px_0_var(--glint),0_0_0_1px_var(--color-rule),0_2px_0_var(--color-rule)] hover:bg-paper-2 active:shadow-[0_0_0_1px_var(--color-rule)];
+  }
+  .btn-danger {
+    @apply btn bg-white text-red-600 shadow-[0_0_0_1px_var(--red-200),0_2px_0_var(--red-200)] hover:bg-red-50 active:shadow-[0_0_0_1px_var(--red-200)];
+  }
+  .card {
+    @apply rounded-lg border border-border bg-card text-card-foreground shadow-card;
+  }
+  .chat-bg {
+    background-color: var(--wa-wall);
+    background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  /* Dose plastic: a pale tint with a glint along the top edge. */
+  .plastic {
+    --t: var(--p-thu);
+    position: relative;
+    border-radius: var(--radius-card);
+    background:
+      linear-gradient(color-mix(in oklab, var(--glint) 34%, transparent), transparent 22%),
+      color-mix(in oklab, var(--t) 62%, transparent);
+    box-shadow: inset 0 1.5px 0 var(--glint), inset 0 -24px 36px -28px color-mix(in oklab, var(--t) 45%, var(--color-ink));
+  }
+  .window-light {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+  .window-light::before,
+  .window-light::after {
+    content: "";
+    position: absolute;
+    top: -10%;
+    width: 22%;
+    height: 120%;
+    background: var(--light);
+    filter: blur(28px);
+    opacity: 0.7;
+    transform: skewX(-18deg);
+    animation: light-drift 90s ease-in-out infinite alternate;
+  }
+  .window-light::before { left: 8%; }
+  .window-light::after { left: 38%; width: 14%; animation-delay: -30s; }
+  .stamp {
+    font-family: var(--font-outlier);
+    color: var(--color-accent-deep);
+    border: 2px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 6px;
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes light-drift {
+  from { transform: skewX(-18deg) translateX(0); }
+  to { transform: skewX(-18deg) translateX(18vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-light::before, .window-light::after { animation: none; }
+}

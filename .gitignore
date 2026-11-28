@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------------------
+# KidzCorner WhatsApp assistant (backend + web) - one .gitignore for the repo
+# ---------------------------------------------------------------------------
+
+# --- Secrets: never commit ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+backend/certs/
+.claude/settings.local.json
+
+# --- OS / editors ------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+
+# --- Python (backend) --------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+
+# --- Node / Next.js (web) ----------------------------------------------------
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+coverage/
+.next/
+out/
+build/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Design tooling (Hallmark screenshots and records) -----------------------
+.hallmark/shots/
+.hallmark/before/
+.hallmark/before.*
+.hallmark/compare.html
