@@ -45,6 +45,9 @@ class SimulatorGateway:
     def send_text(self, school: SchoolContext, to: str, text: str) -> SendResult:
         return SendResult(ok=True, wa_message_id=f"sim-{uuid.uuid4()}")
 
+    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US") -> SendResult:
+        return SendResult(ok=True, wa_message_id=f"sim-{uuid.uuid4()}")
+
     def download_media(self, school: SchoolContext, media_id: str) -> Tuple[bytes, str]:
         raise RuntimeError("Simulator has no remote media")
 
@@ -63,19 +66,20 @@ class MetaCloudGateway:
         return {"Authorization": f"Bearer {school.access_token}"}
 
     def send_text(self, school: SchoolContext, to: str, text: str) -> SendResult:
+        return self._post(school, {"to": to, "type": "text", "text": {"preview_url": False, "body": text[:4096]}})
+
+    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US") -> SendResult:
+        """Business-initiated message: allowed outside the 24-hour window, needs an approved template."""
+        return self._post(school, {"to": to, "type": "template", "template": {"name": name, "language": {"code": language}}})
+
+    def _post(self, school: SchoolContext, message: Dict[str, Any]) -> SendResult:
         if not school.phone_number_id:
             return SendResult(ok=False, error="School has no phone_number_id configured")
         try:
             resp = self.http.post(
                 f"{GRAPH}/{school.graph_version or self.graph_version}/{school.phone_number_id}/messages",
                 headers={**self._headers(school), "Content-Type": "application/json"},
-                json={
-                    "messaging_product": "whatsapp",
-                    "recipient_type": "individual",
-                    "to": to,
-                    "type": "text",
-                    "text": {"preview_url": False, "body": text[:4096]},
-                },
+                json={"messaging_product": "whatsapp", "recipient_type": "individual", **message},
                 timeout=self.timeout,
             )
         except Exception as exc:

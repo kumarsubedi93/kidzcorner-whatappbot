@@ -17,7 +17,7 @@ from ..assistant.pipeline import DeliveryError, deliver_staff_reply, handle_inbo
 from ..extensions import db
 from ..kidzcorner import store
 from ..kidzcorner.client import load_school, school_cache
-from ..models import FAQ, Conversation, Handoff, Holiday, Message, PlatformSettings, School, Staff, utcnow
+from ..models import FAQ, Conversation, Handoff, Holiday, Message, Parent, PlatformSettings, School, Staff, utcnow
 from ..platform import get_platform_row, get_platform_settings
 from ..security import decrypt, encrypt, mask, require_admin_token
 from ..whatsapp.gateway import InboundMessage
@@ -132,6 +132,11 @@ def faq_json(f: FAQ):
 def staff_json(s: Staff):
     return {"id": s.id, "name": s.name, "email": s.email, "phone": s.phone, "role": s.role,
             "can_reply": s.can_reply, "notify_urgent": s.notify_urgent}
+
+
+def parent_json(p: Parent):
+    return {"id": p.id, "school_id": p.school_id, "name": p.name, "phone": p.phone, "child_name": p.child_name,
+            "child_class": p.child_class, "updated_at": _iso(p.updated_at)}
 
 
 def message_json(m: Message):
@@ -384,6 +389,107 @@ def delete_staff(staff_id):
     db.session.commit()
     _touch(sid)
     return "", 204
+
+
+# --------------------------------------------------------------------------
+# parents (demo stand-in: KidzCorner owns the parent list in Phase 2)
+# --------------------------------------------------------------------------
+PHONE_RE = re.compile(r"^\d{8,15}$")
+
+
+def _clean_phone(raw) -> str:
+    return re.sub(r"[\s()+\-.]", "", str(raw or ""))
+
+
+@bp.get("/schools/<school_id>/parents")
+def list_parents(school_id):
+    _school_or_404(school_id)
+    return jsonify([parent_json(p) for p in Parent.query.filter_by(school_id=school_id).order_by(Parent.name).all()])
+
+
+def _apply_parent(p: Parent, data):
+    if "name" in data:
+        p.name = (data["name"] or "").strip()
+    if "phone" in data:
+        p.phone = _clean_phone(data["phone"])
+    for key in ("child_name", "child_class"):
+        if key in data:
+            setattr(p, key, (data[key] or "").strip() or None)
+    if not p.name:
+        abort(400, description="Parent name is required")
+    if not PHONE_RE.match(p.phone or ""):
+        abort(400, description="Phone must be a WhatsApp number with country code, 8-15 digits (e.g. 9779843599635)")
+    clash = Parent.query.filter(Parent.school_id == p.school_id, Parent.phone == p.phone, Parent.id != p.id).first()
+    if clash:
+        abort(409, description=f"{clash.name} already uses this number at this school")
+
+
+@bp.post("/schools/<school_id>/parents")
+def add_parent(school_id):
+    _school_or_404(school_id)
+    p = Parent(school_id=school_id, name="", phone="")
+    _apply_parent(p, _body())
+    db.session.add(p)
+    db.session.commit()
+    return jsonify(parent_json(p)), 201
+
+
+@bp.put("/parents/<parent_id>")
+def update_parent(parent_id):
+    p = db.session.get(Parent, parent_id) or abort(404)
+    _apply_parent(p, _body())
+    db.session.commit()
+    return jsonify(parent_json(p))
+
+
+@bp.delete("/parents/<parent_id>")
+def delete_parent(parent_id):
+    p = db.session.get(Parent, parent_id) or abort(404)
+    db.session.delete(p)
+    db.session.commit()
+    return "", 204
+
+
+@bp.post("/parents/<parent_id>/greeting")
+def send_parent_greeting(parent_id):
+    """Send the school's greeting to a parent on real WhatsApp.
+
+    Within 24 hours of the parent's last message the greeting goes as text. Otherwise WhatsApp
+    only allows an approved template, so the configured greeting template is sent instead.
+    """
+    from ..assistant.pipeline import WHATSAPP_SESSION_WINDOW, gateway_for
+    from ..kidzcorner.client import get_client
+
+    p = db.session.get(Parent, parent_id) or abort(404)
+    school = load_school(p.school_id)
+    if not school.access_token or not school.phone_number_id or str(school.phone_number_id).startswith("SIM-"):
+        abort(409, description="This school has no WhatsApp number connected. Add the phone number ID and access token in Settings.")
+
+    kc = get_client()
+    conv = kc.upsert_conversation(school.id, p.phone, p.name, "whatsapp")
+    within_window = False
+    if conv.last_inbound_at:
+        last = datetime.fromisoformat(conv.last_inbound_at)
+        last = last if last.tzinfo else last.replace(tzinfo=timezone.utc)
+        within_window = datetime.now(timezone.utc) - last <= WHATSAPP_SESSION_WINDOW
+
+    gateway = gateway_for("whatsapp", school)
+    if within_window:
+        mode, body = "text", school.greeting
+        result = gateway.send_text(school, p.phone, body)
+    else:
+        tpl = current_app.config["WHATSAPP_GREETING_TEMPLATE"]
+        mode, body = "template", f"[template: {tpl}] {school.greeting}"
+        result = gateway.send_template(school, p.phone, tpl, current_app.config["WHATSAPP_GREETING_TEMPLATE_LANG"])
+
+    kc.log_message(school.id, conv.id, {
+        "direction": "outbound", "sender": "assistant", "message_type": "text", "body": body,
+        "wa_message_id": result.wa_message_id, "delivery_status": "sent" if result.ok else "failed",
+        "info": {"kind": "greeting", "mode": mode, **({"error": result.error} if result.error else {})},
+    })
+    status = 200 if result.ok else 502
+    return jsonify({"ok": result.ok, "mode": mode, "conversation_id": conv.id,
+                    "wa_message_id": result.wa_message_id, "error": result.error}), status
 
 
 # --------------------------------------------------------------------------

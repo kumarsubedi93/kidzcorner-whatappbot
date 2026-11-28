@@ -72,6 +72,7 @@ class School(db.Model):
     faqs = db.relationship("FAQ", backref="school", cascade="all, delete-orphan", lazy="dynamic")
     holidays = db.relationship("Holiday", backref="school", cascade="all, delete-orphan", lazy="dynamic")
     staff = db.relationship("Staff", backref="school", cascade="all, delete-orphan", lazy="dynamic")
+    parents = db.relationship("Parent", backref="school", cascade="all, delete-orphan", lazy="dynamic")
 
 
 class Holiday(db.Model):
@@ -94,6 +95,22 @@ class Staff(db.Model):
     role = db.Column(db.String(32), nullable=False, default="staff")  # principal | staff
     can_reply = db.Column(db.Boolean, nullable=False, default=True)
     notify_urgent = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class Parent(db.Model):
+    """Parents registered with a school (demo data; KidzCorner owns this list in Phase 2)."""
+
+    __tablename__ = "kc_parents"
+    __table_args__ = (UniqueConstraint("school_id", "phone", name="uq_parent_school_phone"),)
+
+    id = db.Column(db.String(36), primary_key=True, default=_uuid)
+    school_id = db.Column(db.String(36), db.ForeignKey("kc_schools.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = db.Column(db.String(200), nullable=False)
+    phone = db.Column(db.String(32), nullable=False)  # WhatsApp number, digits only with country code
+    child_name = db.Column(db.String(200))
+    child_class = db.Column(db.String(64))
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 class FAQ(db.Model):

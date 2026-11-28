@@ -6,6 +6,7 @@ import { useSchool } from "@/components/school-context";
 import Image from "next/image";
 import { Camera, Mic, SendHorizontal, Square } from "lucide-react";
 import { ChatBubble, TypingIndicator } from "@/components/chat";
+import { ParentsCard } from "@/components/parents-card";
 import { Badge } from "@/components/ui";
 import { useToast } from "@/components/toast";
 
@@ -337,6 +338,17 @@ export default function SimulatorPage() {
               </ul>
             )}
           </div>
+
+          {school && (
+            <ParentsCard
+              school={school}
+              activePhone={phone}
+              onUse={(p) => {
+                setPhone(p.phone);
+                setName(p.name);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

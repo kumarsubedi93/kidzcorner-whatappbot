@@ -77,6 +77,10 @@ class Config:
     META_APP_SECRET = os.getenv("META_APP_SECRET", "")
     META_VERIFY_TOKEN = os.getenv("META_VERIFY_TOKEN", "")
     META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v21.0")
+    # First contact with a parent must be an approved template (WhatsApp 24-hour rule).
+    # Meta test numbers come with "hello_world"; replace it with the school's approved greeting template.
+    WHATSAPP_GREETING_TEMPLATE = os.getenv("WHATSAPP_GREETING_TEMPLATE", "hello_world")
+    WHATSAPP_GREETING_TEMPLATE_LANG = os.getenv("WHATSAPP_GREETING_TEMPLATE_LANG", "en_US")
     # Only for local experiments. Never enable in production.
     ALLOW_UNSIGNED_WEBHOOKS = _bool("ALLOW_UNSIGNED_WEBHOOKS", False)
 

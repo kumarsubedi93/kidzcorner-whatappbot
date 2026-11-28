@@ -5,7 +5,7 @@ import click
 from cryptography.fernet import Fernet
 
 from .extensions import db
-from .models import FAQ, Holiday, School, Staff
+from .models import FAQ, Holiday, Parent, School, Staff
 
 DEMO_FAQS = [
     ("What are the school timings?", "School runs from 8:00 AM to 2:30 PM, Monday to Friday. Gates open at 7:30 AM.",
@@ -102,4 +102,8 @@ def seed(app) -> None:
               can_reply=True, notify_urgent=True),
     ])
     db.session.add(Holiday(school_id=sunrise.id, date=date.today() + timedelta(days=20), name="Founders' Day"))
+    db.session.add_all([
+        Parent(school_id=sunrise.id, name="Asha Gurung", phone="9779811111111", child_name="Aarav Gurung", child_class="Grade 2"),
+        Parent(school_id=green.id, name="Bikash Shrestha", phone="9779822222222", child_name="Sita Shrestha", child_class="Grade 5"),
+    ])
     db.session.commit()

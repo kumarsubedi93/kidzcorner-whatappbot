@@ -44,6 +44,24 @@ export interface Staff {
   notify_urgent: boolean;
 }
 
+export interface Parent {
+  id: string;
+  school_id: string;
+  name: string;
+  phone: string;
+  child_name: string | null;
+  child_class: string | null;
+  updated_at: string | null;
+}
+
+export interface GreetingResult {
+  ok: boolean;
+  mode: "text" | "template";
+  conversation_id: string;
+  wa_message_id: string | null;
+  error: string | null;
+}
+
 export interface Holiday {
   id: string;
   date: string;
