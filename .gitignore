@@ -50,3 +50,6 @@ yarn-error.log*
 .hallmark/before/
 .hallmark/before.*
 .hallmark/compare.html
+
+# --- Server notes (kept local, not on GitHub) --------------------------------
+SERVER_CONFIG.md
