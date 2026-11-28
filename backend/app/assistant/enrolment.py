@@ -47,6 +47,17 @@ def invite_text(school_name: str, parent_name: str) -> str:
     )
 
 
+def invite_text_plain(school_name: str, parent_name: str) -> str:
+    """Same invite without buttons, for numbers that cannot send interactive messages yet."""
+    first = (parent_name or "").split(" ")[0] or "there"
+    return (
+        f"Namaste {first}! 👋\n\n"
+        f"Admissions are now open at {school_name}. Would you like to enrol your child with us?\n\n"
+        f"Reply *YES* and we'll ask you three quick questions to get started.\n"
+        f"Reply *NOT NOW* if you're not interested, or *STOP* to stop these messages."
+    )
+
+
 def completion_text(p: Parent) -> str:
     first = (p.name or "").split(" ")[0] or "there"
     return (
@@ -92,12 +103,13 @@ def handle(school_id: str, school_name: str, phone: str, parent_name: Optional[s
         p.opted_out = True
         return _save(p, "opted_out", OPTED_OUT.format(school=school_name))
 
-    if _is(text, BTN_YES):
+    invited = stage in ("invited", "declined")
+    if _is(text, BTN_YES) or (invited and _norm(text) in ("yes", "y", "yes please", "interested", "ok", "okay")):
         p = p or find_or_create_parent(school_id, phone, parent_name)
         p.opted_out = False
         return _save(p, "asked_age", Q_AGE)
 
-    if _is(text, BTN_NO) and stage in ("invited", *ASKING):
+    if (_is(text, BTN_NO) or _norm(text) in ("not now", "no", "no thanks")) and stage in ("invited", *ASKING):
         return _save(p, "declined", DECLINED)
 
     if stage == "asked_age":

@@ -26,6 +26,10 @@ counts), the business may send normal messages for 24 hours, which is when messa
 When the parent has messaged the school in the last 24 hours, the backend sends message 1 as an **interactive message
 with the same text and buttons**, so it works before the template is approved.
 
+If Meta refuses buttons because the number's **display name is not approved yet** (error 131037), the invite goes
+as plain text instead and asks the parent to reply **YES**, **NOT NOW** or **STOP**. After an invite, typed replies
+work the same as the buttons.
+
 ---
 
 ## Template 1: `enrolment_invite`

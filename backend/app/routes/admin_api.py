@@ -531,6 +531,10 @@ def send_enrolment_invite(parent_id):
     if within_window:
         mode = "buttons"
         result = gateway.send_buttons(school, p.phone, text, enrolment.BUTTONS)
+        if not result.ok and "131037" in (result.error or ""):
+            # Number's display name not approved yet: Meta refuses interactive messages, plain text still works.
+            mode, text = "text", enrolment.invite_text_plain(school.name, p.name)
+            result = gateway.send_text(school, p.phone, text)
     else:
         mode = "template"
         first = (p.name or "").split(" ")[0] or "there"
@@ -543,7 +547,7 @@ def send_enrolment_invite(parent_id):
 
     kc.log_message(school.id, conv.id, {
         "direction": "outbound", "sender": "assistant", "message_type": "text",
-        "body": f"{text}\n\n[ {' | '.join(enrolment.BUTTONS)} ]",
+        "body": text if mode == "text" else f"{text}\n\n[ {' | '.join(enrolment.BUTTONS)} ]",
         "wa_message_id": result.wa_message_id, "delivery_status": "sent" if result.ok else "failed",
         "info": {"kind": "enrolment_invite", "mode": mode, **({"error": result.error} if result.error else {})},
     })
