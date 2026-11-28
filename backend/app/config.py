@@ -81,6 +81,10 @@ class Config:
     # Meta test numbers come with "hello_world"; replace it with the school's approved greeting template.
     WHATSAPP_GREETING_TEMPLATE = os.getenv("WHATSAPP_GREETING_TEMPLATE", "hello_world")
     WHATSAPP_GREETING_TEMPLATE_LANG = os.getenv("WHATSAPP_GREETING_TEMPLATE_LANG", "en_US")
+    # Enrolment invite (Marketing template, see docs/whatsapp-templates.md) and the sign-up link
+    ENROLMENT_INVITE_TEMPLATE = os.getenv("ENROLMENT_INVITE_TEMPLATE", "enrolment_invite")
+    ENROLMENT_TEMPLATE_LANG = os.getenv("ENROLMENT_TEMPLATE_LANG", "en")
+    ENROLMENT_URL = os.getenv("ENROLMENT_URL", "https://kidzcorner.live/")
     # Only for local experiments. Never enable in production.
     ALLOW_UNSIGNED_WEBHOOKS = _bool("ALLOW_UNSIGNED_WEBHOOKS", False)
 

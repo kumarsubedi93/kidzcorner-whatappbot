@@ -12,6 +12,7 @@ import { useToast } from "@/components/toast";
 
 const SAMPLES = [
   "Hi",
+  "Yes, I'm interested",
   "What time does school start?",
   "When are fees due?",
   "What documents do I need for admission?",
@@ -28,6 +29,7 @@ const ACTION_STYLE: Record<string, { label: string; color: "green" | "red" | "am
   thanks: { label: "Thanks", color: "blue" },
   handoff: { label: "Passed to staff", color: "amber" },
   urgent: { label: "URGENT → staff", color: "red" },
+  enrolment: { label: "Enrolment", color: "blue" },
   paused: { label: "Paused (staff took over)", color: "violet" },
   assistant_off: { label: "Assistant off → staff", color: "slate" },
   duplicate: { label: "Duplicate ignored", color: "slate" },
@@ -330,6 +332,7 @@ export default function SimulatorPage() {
                         {d.topic ? <span>topic: {String(d.topic)}</span> : null}
                         {d.language ? <span>lang: {String(d.language)}</span> : null}
                         {typeof d.score === "number" && d.score > 0 ? <span>match score: {d.score}</span> : null}
+                        {d.enrolment ? <span>step: {String(d.enrolment)}</span> : null}
                         {d.urgent_category ? <span className="text-red-600">category: {String(d.urgent_category)} (matched “{String(d.matched)}”)</span> : null}
                       </div>
                     </li>
@@ -346,6 +349,18 @@ export default function SimulatorPage() {
               onUse={(p) => {
                 setPhone(p.phone);
                 setName(p.name);
+              }}
+              onSimulatorInvite={(p, conversationId) => {
+                try {
+                  localStorage.setItem(storageKey(school.id, p.phone), conversationId);
+                } catch {
+                  /* ignore */
+                }
+                if (p.phone === phone) setConvId(conversationId);
+                else {
+                  setPhone(p.phone);
+                  setName(p.name);
+                }
               }}
             />
           )}

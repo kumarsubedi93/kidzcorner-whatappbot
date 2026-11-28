@@ -20,7 +20,7 @@ from ..kidzcorner.client import get_client
 from ..kidzcorner.schemas import ConversationState, SchoolContext
 from ..models import ProcessedInbound
 from ..whatsapp.gateway import InboundMessage, MetaCloudGateway, SendResult, SimulatorGateway
-from . import templates
+from . import enrolment, templates
 from .ai import AnswerResult, KeywordEngine, detect_language, get_engine
 from .hours import describe_opening, is_office_open, next_opening
 from .urgency import detect_urgency
@@ -167,6 +167,16 @@ def handle_inbound(school: SchoolContext, msg: InboundMessage, channel: str = "w
         outcome.action = "urgent"
         outcome.details = {"urgent_category": urgency.category, "matched": urgency.matched, "detector": "keywords"}
         return handoff("urgent", "urgent", "urgent", urgency.category, extra={"detector": "keywords", "matched": urgency.matched})
+
+    # ---- Enrolment conversation (invite buttons, then age, address, email) ---
+    step = enrolment.handle(school.id, school.name, conv.parent_phone, msg.parent_name or conv.parent_name, text)
+    if step is not None:
+        outcome.action = "enrolment"
+        outcome.details = {"enrolment": step.stage}
+        client.update_message(school.id, inbound_id, {"info": {"decision": "enrolment", "enrolment": step.stage}})
+        outcome.reply = step.reply
+        outcome.reply_message_id, _ = _send(client, school, conv, step.reply, "assistant", {"kind": "enrolment", "enrolment": step.stage})
+        return outcome
 
     # ---- Ask the answer engine (it also double-checks urgency) ---------------
     history = _history(client, school.id, conv.id, inbound_id)

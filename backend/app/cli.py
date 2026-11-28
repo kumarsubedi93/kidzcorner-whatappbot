@@ -36,6 +36,31 @@ def register_cli(app):
         db.create_all()
         click.echo("Database tables are ready.")
 
+    @app.cli.command("upgrade-db")
+    def upgrade_db():
+        """Create new tables and add new columns to existing ones (safe to run more than once)."""
+        from sqlalchemy import inspect, text
+
+        db.create_all()
+        added = []
+        insp = inspect(db.engine)
+        for table in db.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl = col.type.compile(dialect=db.engine.dialect)
+                default = ""
+                if col.default is not None and getattr(col.default, "is_scalar", False):
+                    v = col.default.arg
+                    default = f" DEFAULT {'TRUE' if v is True else 'FALSE' if v is False else repr(v)}"
+                with db.engine.begin() as conn:
+                    conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {ddl}{default}'))
+                added.append(f"{table.name}.{col.name}")
+        click.echo("Added columns: " + (", ".join(added) if added else "none"))
+
     @app.cli.command("gen-keys")
     def gen_keys():
         """Print fresh secrets for .env."""

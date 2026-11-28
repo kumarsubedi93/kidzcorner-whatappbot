@@ -109,6 +109,14 @@ class Parent(db.Model):
     phone = db.Column(db.String(32), nullable=False)  # WhatsApp number, digits only with country code
     child_name = db.Column(db.String(200))
     child_class = db.Column(db.String(64))
+    # Enrolment conversation (see assistant/enrolment.py)
+    # none | invited | asked_age | asked_address | asked_email | completed | declined | opted_out
+    enrol_status = db.Column(db.String(16), nullable=False, default="none")
+    child_age = db.Column(db.Integer)
+    address = db.Column(db.Text)
+    email = db.Column(db.String(200))
+    opted_out = db.Column(db.Boolean, nullable=False, default=False)  # no promotional templates
+    enrol_updated_at = db.Column(db.DateTime(timezone=True))
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

@@ -52,6 +52,20 @@ export interface Parent {
   child_name: string | null;
   child_class: string | null;
   updated_at: string | null;
+  enrol_status: "none" | "invited" | "asked_age" | "asked_address" | "asked_email" | "completed" | "declined" | "opted_out";
+  child_age: number | null;
+  address: string | null;
+  email: string | null;
+  opted_out: boolean;
+  enrol_updated_at: string | null;
+}
+
+export interface InviteResult {
+  ok: boolean;
+  mode: "buttons" | "template";
+  channel: "whatsapp" | "simulator";
+  conversation_id: string;
+  error: string | null;
 }
 
 export interface GreetingResult {

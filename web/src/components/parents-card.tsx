@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { MessageCircle, Pencil, Plus, Send, Trash2, X } from "lucide-react";
-import { api, GreetingResult, Parent, School } from "@/lib/api";
+import { GraduationCap, MessageCircle, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { api, GreetingResult, InviteResult, Parent, School } from "@/lib/api";
+import { Badge } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -10,6 +11,17 @@ import { ChatAvatar } from "@/components/chat";
 import { cn } from "@/lib/utils";
 
 const BLANK = { name: "", phone: "", child_name: "", child_class: "" };
+
+const ENROL: Record<Parent["enrol_status"], { label: string; color: "green" | "amber" | "blue" | "slate" | "red" } | null> = {
+  none: null,
+  invited: { label: "Invited", color: "blue" },
+  asked_age: { label: "Enrolling: age", color: "amber" },
+  asked_address: { label: "Enrolling: address", color: "amber" },
+  asked_email: { label: "Enrolling: email", color: "amber" },
+  completed: { label: "Details received", color: "green" },
+  declined: { label: "Not now", color: "slate" },
+  opted_out: { label: "Opted out", color: "red" },
+};
 type Form = typeof BLANK;
 
 /**
@@ -17,13 +29,24 @@ type Form = typeof BLANK;
  * Pick one to chat as them in the simulator, edit their WhatsApp number, or send the
  * school's greeting to their real WhatsApp when the school's number is connected.
  */
-export function ParentsCard({ school, activePhone, onUse }: { school: School; activePhone: string; onUse: (p: Parent) => void }) {
+export function ParentsCard({
+  school,
+  activePhone,
+  onUse,
+  onSimulatorInvite,
+}: {
+  school: School;
+  activePhone: string;
+  onUse: (p: Parent) => void;
+  onSimulatorInvite?: (p: Parent, conversationId: string) => void;
+}) {
   const toast = useToast();
   const [parents, setParents] = useState<Parent[] | null>(null);
   const [editing, setEditing] = useState<string | "new" | "">("");
   const [form, setForm] = useState<Form>(BLANK);
   const [saving, setSaving] = useState(false);
   const [greeting, setGreeting] = useState("");
+  const [inviting, setInviting] = useState("");
 
   const connected = !!school.whatsapp.access_token_set && !!school.whatsapp.phone_number_id && !school.whatsapp.phone_number_id.startsWith("SIM-");
 
@@ -91,6 +114,28 @@ export function ParentsCard({ school, activePhone, onUse }: { school: School; ac
     }
   }
 
+  async function invite(p: Parent) {
+    setInviting(p.id);
+    try {
+      const r = await api<InviteResult>(`parents/${p.id}/enrolment-invite`, { method: "POST", body: {} });
+      if (r.channel === "simulator") {
+        toast("Invite posted in the simulator chat");
+        onSimulatorInvite?.(p, r.conversation_id);
+      } else {
+        toast(
+          r.mode === "template"
+            ? `Enrolment template sent to +${p.phone} on WhatsApp.`
+            : `Enrolment invite with buttons sent to +${p.phone} on WhatsApp.`,
+        );
+      }
+      load();
+    } catch (err) {
+      toast((err as Error).message, "error");
+    } finally {
+      setInviting("");
+    }
+  }
+
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
   return (
@@ -132,11 +177,36 @@ export function ParentsCard({ school, activePhone, onUse }: { school: School; ac
                     <span className="font-mono">+{p.phone}</span>
                     {p.child_name && <span>, parent of {p.child_name}{p.child_class ? ` (${p.child_class})` : ""}</span>}
                   </div>
+                  {ENROL[p.enrol_status] && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
+                      <Badge color={ENROL[p.enrol_status]!.color}>{ENROL[p.enrol_status]!.label}</Badge>
+                      {p.child_age != null && <span>Age {p.child_age}</span>}
+                      {p.address && <span className="max-w-[24ch] truncate" title={p.address}>{p.address}</span>}
+                      {p.email && <span className="font-mono">{p.email}</span>}
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button size="sm" variant="ghost" onClick={() => onUse(p)} disabled={p.phone === activePhone} title="Chat as this parent in the simulator">
                     <MessageCircle aria-hidden />
                     Chat as
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => invite(p)}
+                    disabled={p.opted_out || inviting === p.id}
+                    aria-busy={inviting === p.id}
+                    title={
+                      p.opted_out
+                        ? "This parent opted out of promotional messages"
+                        : connected
+                          ? "Invite this parent to enrol, on WhatsApp"
+                          : "Invite this parent to enrol, in the simulator chat"
+                    }
+                  >
+                    {inviting === p.id ? <Spinner size="sm" label="Sending invite" /> : <GraduationCap aria-hidden />}
+                    Invite to enrol
                   </Button>
                   <Button
                     size="sm"

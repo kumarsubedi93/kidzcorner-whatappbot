@@ -136,7 +136,9 @@ def staff_json(s: Staff):
 
 def parent_json(p: Parent):
     return {"id": p.id, "school_id": p.school_id, "name": p.name, "phone": p.phone, "child_name": p.child_name,
-            "child_class": p.child_class, "updated_at": _iso(p.updated_at)}
+            "child_class": p.child_class, "updated_at": _iso(p.updated_at),
+            "enrol_status": p.enrol_status or "none", "child_age": p.child_age, "address": p.address, "email": p.email,
+            "opted_out": bool(p.opted_out), "enrol_updated_at": _iso(p.enrol_updated_at)}
 
 
 def message_json(m: Message):
@@ -490,6 +492,67 @@ def send_parent_greeting(parent_id):
     status = 200 if result.ok else 502
     return jsonify({"ok": result.ok, "mode": mode, "conversation_id": conv.id,
                     "wa_message_id": result.wa_message_id, "error": result.error}), status
+
+
+@bp.post("/parents/<parent_id>/enrolment-invite")
+def send_enrolment_invite(parent_id):
+    """Invite a parent to enrol their child.
+
+    channel "simulator" posts it into the test chat. On WhatsApp, inside the 24-hour window it goes
+    as an interactive message with three reply buttons; otherwise as the approved Marketing template
+    (ENROLMENT_INVITE_TEMPLATE), whose quick-reply buttons carry the same titles.
+    """
+    from ..assistant import enrolment
+    from ..assistant.pipeline import WHATSAPP_SESSION_WINDOW, gateway_for
+    from ..kidzcorner.client import get_client
+
+    p = db.session.get(Parent, parent_id) or abort(404)
+    if p.opted_out:
+        abort(409, description=f"{p.name} opted out of promotional messages.")
+    school = load_school(p.school_id)
+    data = request.get_json(silent=True) or {}
+    connected = bool(school.access_token and school.phone_number_id and not str(school.phone_number_id).startswith("SIM-"))
+    channel = data.get("channel") or ("whatsapp" if connected else "simulator")
+    if channel not in ("whatsapp", "simulator"):
+        abort(400, description="channel must be whatsapp or simulator")
+    if channel == "whatsapp" and not connected:
+        abort(409, description="This school has no WhatsApp number connected. Add the phone number ID and access token in Settings.")
+
+    kc = get_client()
+    conv = kc.upsert_conversation(school.id, p.phone, p.name, channel)
+    within_window = channel == "simulator"
+    if not within_window and conv.last_inbound_at:
+        last = datetime.fromisoformat(conv.last_inbound_at)
+        last = last if last.tzinfo else last.replace(tzinfo=timezone.utc)
+        within_window = datetime.now(timezone.utc) - last <= WHATSAPP_SESSION_WINDOW
+
+    text = enrolment.invite_text(school.name, p.name)
+    gateway = gateway_for(channel, school)
+    if within_window:
+        mode = "buttons"
+        result = gateway.send_buttons(school, p.phone, text, enrolment.BUTTONS)
+    else:
+        mode = "template"
+        first = (p.name or "").split(" ")[0] or "there"
+        components = [
+            {"type": "header", "parameters": [{"type": "text", "text": school.name}]},
+            {"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": school.name}]},
+        ]
+        result = gateway.send_template(school, p.phone, current_app.config["ENROLMENT_INVITE_TEMPLATE"],
+                                       current_app.config["ENROLMENT_TEMPLATE_LANG"], components)
+
+    kc.log_message(school.id, conv.id, {
+        "direction": "outbound", "sender": "assistant", "message_type": "text",
+        "body": f"{text}\n\n[ {' | '.join(enrolment.BUTTONS)} ]",
+        "wa_message_id": result.wa_message_id, "delivery_status": "sent" if result.ok else "failed",
+        "info": {"kind": "enrolment_invite", "mode": mode, **({"error": result.error} if result.error else {})},
+    })
+    if result.ok:
+        p.enrol_status = "invited"
+        p.enrol_updated_at = utcnow()
+        db.session.commit()
+    return jsonify({"ok": result.ok, "mode": mode, "channel": channel, "conversation_id": conv.id,
+                    "wa_message_id": result.wa_message_id, "error": result.error}), (200 if result.ok else 502)
 
 
 # --------------------------------------------------------------------------

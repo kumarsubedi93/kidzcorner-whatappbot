@@ -45,7 +45,10 @@ class SimulatorGateway:
     def send_text(self, school: SchoolContext, to: str, text: str) -> SendResult:
         return SendResult(ok=True, wa_message_id=f"sim-{uuid.uuid4()}")
 
-    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US") -> SendResult:
+    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US", components=None) -> SendResult:
+        return SendResult(ok=True, wa_message_id=f"sim-{uuid.uuid4()}")
+
+    def send_buttons(self, school: SchoolContext, to: str, body: str, buttons) -> SendResult:
         return SendResult(ok=True, wa_message_id=f"sim-{uuid.uuid4()}")
 
     def download_media(self, school: SchoolContext, media_id: str) -> Tuple[bytes, str]:
@@ -68,9 +71,24 @@ class MetaCloudGateway:
     def send_text(self, school: SchoolContext, to: str, text: str) -> SendResult:
         return self._post(school, {"to": to, "type": "text", "text": {"preview_url": False, "body": text[:4096]}})
 
-    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US") -> SendResult:
+    def send_template(self, school: SchoolContext, to: str, name: str, language: str = "en_US", components=None) -> SendResult:
         """Business-initiated message: allowed outside the 24-hour window, needs an approved template."""
-        return self._post(school, {"to": to, "type": "template", "template": {"name": name, "language": {"code": language}}})
+        template: Dict[str, Any] = {"name": name, "language": {"code": language}}
+        if components:
+            template["components"] = components
+        return self._post(school, {"to": to, "type": "template", "template": template})
+
+    def send_buttons(self, school: SchoolContext, to: str, body: str, buttons) -> SendResult:
+        """Interactive reply buttons (max 3, titles up to 20 characters). Only inside the 24-hour window."""
+        return self._post(school, {
+            "to": to,
+            "type": "interactive",
+            "interactive": {
+                "type": "button",
+                "body": {"text": body[:1024]},
+                "action": {"buttons": [{"type": "reply", "reply": {"id": f"btn_{i}", "title": t[:20]}} for i, t in enumerate(buttons)]},
+            },
+        })
 
     def _post(self, school: SchoolContext, message: Dict[str, Any]) -> SendResult:
         if not school.phone_number_id:

@@ -1,0 +1,50 @@
+from app.models import Parent
+
+from .conftest import admin_headers
+
+
+def _say(client, school, text, phone="9779811111111"):
+    r = client.post(f"/api/admin/schools/{school.id}/simulator/messages",
+                    json={"parent_phone": phone, "parent_name": "Asha Gurung", "text": text}, headers=admin_headers())
+    return r.get_json()
+
+
+def test_full_enrolment_flow(client, sunrise, always_open):
+    pid = Parent.query.filter_by(school_id=sunrise.id, phone="9779811111111").first().id
+    r = client.post(f"/api/admin/parents/{pid}/enrolment-invite", json={"channel": "simulator"}, headers=admin_headers())
+    assert r.status_code == 200 and r.get_json()["mode"] == "buttons"
+
+    out = _say(client, sunrise, "Yes, I'm interested")
+    assert out["action"] == "enrolment" and "How old" in out["reply"]
+    assert "number" in _say(client, sunrise, "not sure")["reply"]          # bad age, asked again
+    assert "address" in _say(client, sunrise, "She is 4 years old")["reply"]
+    assert "email" in _say(client, sunrise, "Ward 4, Baneshwor, Kathmandu")["reply"]
+    assert "doesn't look like" in _say(client, sunrise, "asha-at-mail")["reply"]
+    done = _say(client, sunrise, "asha@example.com")
+    assert "https://kidzcorner.live/" in done["reply"] and "Child's age: 4" in done["reply"]
+
+    p = Parent.query.get(pid)
+    assert (p.enrol_status, p.child_age, p.address, p.email) == ("completed", 4, "Ward 4, Baneshwor, Kathmandu", "asha@example.com")
+    # afterwards, normal questions go back to the FAQ assistant
+    assert _say(client, sunrise, "When are fees due?")["action"] != "enrolment"
+
+
+def test_decline_and_stop(client, sunrise, always_open):
+    pid = Parent.query.filter_by(school_id=sunrise.id, phone="9779811111111").first().id
+    client.post(f"/api/admin/parents/{pid}/enrolment-invite", json={"channel": "simulator"}, headers=admin_headers())
+    assert "change your mind" in _say(client, sunrise, "Not right now")["reply"]
+    assert "won't receive promotional" in _say(client, sunrise, "Stop messages")["reply"]
+    assert Parent.query.get(pid).opted_out is True
+    r = client.post(f"/api/admin/parents/{pid}/enrolment-invite", json={"channel": "simulator"}, headers=admin_headers())
+    assert r.status_code == 409
+
+
+def test_unknown_number_can_start_enrolment(client, sunrise, always_open):
+    out = _say(client, sunrise, "yes, i'm interested", phone="9779800000123")
+    assert out["action"] == "enrolment"
+    assert Parent.query.filter_by(school_id=sunrise.id, phone="9779800000123").first().enrol_status == "asked_age"
+
+
+def test_urgent_beats_enrolment(client, sunrise, always_open):
+    _say(client, sunrise, "Yes, I'm interested")
+    assert _say(client, sunrise, "My son has a fever and was sent home")["action"] == "urgent"
